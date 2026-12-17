@@ -853,7 +853,9 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
   }
 
   function acceptProposal(p) {
-    const extra = [p.project ? `[${p.project}]` : "", p.waiting_for ? `Espera: ${p.waiting_for}.` : "", p.notes || "", p.subject ? `Correo: ${p.subject}` : ""].filter(Boolean).join(" ");
+    // Notas cortas y claras: sin repetir el asunto completo del correo (ya era visible en
+    // la propuesta antes de aceptarla), solo lo útil para decidir y seguir la tarea.
+    const extra = [p.project ? `[${p.project}]` : "", p.waiting_for ? `Espera: ${p.waiting_for}.` : "", p.notes || ""].filter(Boolean).join(" ");
     const target = p.task_id ? tasks.find(t => t.id === p.task_id) : null;
     if (p.kind === "actualizacion" && target) {
       saveTasks(tasks.map(t => t.id !== target.id ? t : {

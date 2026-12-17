@@ -1312,7 +1312,22 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
                                  </>
                                )}
                             </div>
-                            {task.notes && <div style={{ marginTop: 7, fontSize: 12, color: COLORS.muted, lineHeight: 1.5 }}>{task.notes}</div>}
+                            {task.notes && (() => {
+                              const NOTE_LIMIT = 160;
+                              const isLong = task.notes.length > NOTE_LIMIT;
+                              const isOpen = !!expandedHistory["notes-" + task.id];
+                              return (
+                                <div style={{ marginTop: 7, fontSize: 12, color: COLORS.muted, lineHeight: 1.5 }}>
+                                  {isLong && !isOpen ? task.notes.slice(0, NOTE_LIMIT).trim() + "…" : task.notes}
+                                  {isLong && (
+                                    <button onClick={() => setExpandedHistory(prev => ({ ...prev, ["notes-" + task.id]: !isOpen }))}
+                                      style={{ background: "transparent", border: "none", cursor: "pointer", color: COLORS.info, fontSize: 11, padding: 0, marginLeft: 6 }}>
+                                      {isOpen ? "ver menos" : "ver más"}
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })()}
                             {task.createdAt && <div style={{ marginTop: 5, fontSize: 10, color: COLORS.border, letterSpacing: 0.5 }}>Creada el {new Date(task.createdAt + "T00:00:00").toLocaleDateString("es-ES", { day: "2-digit", month: "short", year: "numeric" })}</div>}
                             {task.history && task.history.length > 0 && (() => {
                               const isExpanded = !!expandedHistory[task.id];

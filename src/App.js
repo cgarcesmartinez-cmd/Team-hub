@@ -221,6 +221,9 @@ export default function TeamHub() {
   const [filterPerson, setFilterPerson] = useState("todos");
   const [filterStatus, setFilterStatus] = useState("todos");
   const [filterVehicle, setFilterVehicle] = useState("todos");
+  // Filtro rápido de "vencidas": no es un status real (se calcula por deadline), así que
+  // vive aparte de filterStatus. Se activa desde las tarjetas de KPIs/Hoy.
+  const [onlyOverdue, setOnlyOverdue] = useState(false);
   const [activeTab, setActiveTab] = useState("hoy");
   const [proposals, setProposals] = useState([]);
 
@@ -937,10 +940,16 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
   }
 
   const filtered = tasks.filter(t => {
-    if (t.status === "completado" && filterStatus !== "completado") return false;
+    if (filterStatus !== "__all__") {
+      if (t.status === "completado" && filterStatus !== "completado") return false;
+      if (filterStatus !== "todos" && t.status !== filterStatus) return false;
+    }
     if (filterPerson !== "todos" && t.person !== filterPerson) return false;
-    if (filterStatus !== "todos" && t.status !== filterStatus) return false;
     if (filterVehicle !== "todos" && inferVehicleColor(t.title + " " + (t.notes||"")).label !== filterVehicle) return false;
+    if (onlyOverdue) {
+      const isOverdue = t.deadline && t.status !== "completado" && new Date(t.deadline + "T00:00:00") < new Date(new Date().toDateString());
+      if (!isOverdue) return false;
+    }
     if (search.trim()) {
       const q = search.toLowerCase();
       if (!t.title.toLowerCase().includes(q) &&
@@ -1260,12 +1269,25 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
                     style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 5, color: COLORS.text, padding: "7px 12px", fontSize: 12, outline: "none", fontFamily: "inherit" }}>
                     <option value="todos">Activas ({tasks.filter(t => t.status !== "completado").length})</option>
                     {Object.entries(STATUS_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label} ({tasks.filter(t => t.status === k).length})</option>)}
+                    <option value="__all__">Todas, incl. completadas ({tasks.length})</option>
                   </select>
                   <select value={filterVehicle} onChange={e => setFilterVehicle(e.target.value)}
                     style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 5, color: COLORS.text, padding: "7px 12px", fontSize: 12, outline: "none", fontFamily: "inherit" }}>
                     <option value="todos">Todos los proyectos</option>
                     {Object.values(VEHICLE_COLORS).map(v => <option key={v.label} value={v.label}>{v.label}</option>)}
                   </select>
+                  {onlyOverdue && (
+                    <button onClick={() => setOnlyOverdue(false)}
+                      style={{ background: COLORS.danger + "22", border: `1px solid ${COLORS.danger}66`, borderRadius: 5, color: COLORS.danger, padding: "7px 12px", fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}>
+                      ✕ Solo vencidas
+                    </button>
+                  )}
+                  {(filterPerson !== "todos" || filterStatus !== "todos" || filterVehicle !== "todos" || onlyOverdue || search.trim()) && (
+                    <button onClick={() => { setFilterPerson("todos"); setFilterStatus("todos"); setFilterVehicle("todos"); setOnlyOverdue(false); setSearch(""); }}
+                      style={{ background: "transparent", border: "none", cursor: "pointer", color: COLORS.muted, fontSize: 12, fontFamily: "inherit", textDecoration: "underline" }}>
+                      Limpiar filtros
+                    </button>
+                  )}
                 </div>
 
                 {filtered.length === 0 ? (
@@ -1754,23 +1776,27 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
                   return acc + w;
                 }, 0);
 
-                return { m, active: active.length, completed: completed.length, blocked: blocked.length, overdue: overdue.length, total, completionRate, avgDays, avgDaysSample, workload };
+                const stale = staleTasks.filter(t => t.person === m).length;
+
+                return { m, active: active.length, completed: completed.length, blocked: blocked.length, overdue: overdue.length, stale, total, completionRate, avgDays, avgDaysSample, workload };
               }).filter(s => s.total > 0).sort((a, b) => b.workload - a.workload);
 
               const maxWorkload = Math.max(...memberStats.map(s => s.workload), 1);
 
               return (
                 <div>
-                  {/* Summary cards */}
+                  {/* Summary cards — clicables: cada una lleva a Tareas ya filtrada */}
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 10, marginBottom: 24 }}>
                     {[
-                      { label: "Total tareas", value: tasks.length, color: COLORS.text },
-                      { label: "Activas", value: tasks.filter(t => t.status !== "completado").length, color: COLORS.info },
-                      { label: "Completadas", value: tasks.filter(t => t.status === "completado").length, color: COLORS.success },
-                      { label: "Bloqueadas", value: tasks.filter(t => t.status === "bloqueado").length, color: COLORS.danger },
-                      { label: "Vencidas", value: tasks.filter(t => t.deadline && t.status !== "completado" && new Date(t.deadline + "T00:00:00") < today).length, color: COLORS.danger },
+                      { label: "Total tareas", value: tasks.length, color: COLORS.text, onClick: () => { setFilterPerson("todos"); setFilterVehicle("todos"); setSearch(""); setOnlyOverdue(false); setFilterStatus("__all__"); setActiveTab("tareas"); } },
+                      { label: "Activas", value: tasks.filter(t => t.status !== "completado").length, color: COLORS.info, onClick: () => { setFilterPerson("todos"); setFilterVehicle("todos"); setSearch(""); setOnlyOverdue(false); setFilterStatus("todos"); setActiveTab("tareas"); } },
+                      { label: "Completadas", value: tasks.filter(t => t.status === "completado").length, color: COLORS.success, onClick: () => { setFilterPerson("todos"); setFilterVehicle("todos"); setSearch(""); setOnlyOverdue(false); setFilterStatus("completado"); setActiveTab("tareas"); } },
+                      { label: "Bloqueadas", value: tasks.filter(t => t.status === "bloqueado").length, color: COLORS.danger, onClick: () => { setFilterPerson("todos"); setFilterVehicle("todos"); setSearch(""); setOnlyOverdue(false); setFilterStatus("bloqueado"); setActiveTab("tareas"); } },
+                      { label: "Vencidas", value: tasks.filter(t => t.deadline && t.status !== "completado" && new Date(t.deadline + "T00:00:00") < today).length, color: COLORS.danger, onClick: () => { setFilterPerson("todos"); setFilterVehicle("todos"); setSearch(""); setFilterStatus("todos"); setOnlyOverdue(true); setActiveTab("tareas"); } },
                     ].map((card, i) => (
-                      <div key={i} style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "14px 16px", textAlign: "center" }}>
+                      <div key={i} onClick={card.onClick} style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "14px 16px", textAlign: "center", cursor: "pointer", transition: "border-color .15s" }}
+                        onMouseEnter={e => e.currentTarget.style.borderColor = card.color}
+                        onMouseLeave={e => e.currentTarget.style.borderColor = COLORS.border}>
                         <div style={{ fontSize: 28, fontWeight: 700, color: card.color, marginBottom: 4 }}>{card.value}</div>
                         <div style={{ fontSize: 11, color: COLORS.muted, letterSpacing: 0.5 }}>{card.label}</div>
                       </div>
@@ -1794,10 +1820,14 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
                     />
                   </Card>
 
-                  {/* Per person KPIs */}
+                  {/* Per person KPIs — clic en la tarjeta filtra Tareas por esa persona */}
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     {memberStats.map(s => (
-                      <div key={s.m} style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "16px 20px" }}>
+                      <div key={s.m}
+                        onClick={() => { setFilterPerson(s.m); setFilterStatus("todos"); setFilterVehicle("todos"); setSearch(""); setOnlyOverdue(false); setActiveTab("tareas"); }}
+                        style={{ background: COLORS.surface, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "16px 20px", cursor: "pointer", transition: "border-color .15s" }}
+                        onMouseEnter={e => e.currentTarget.style.borderColor = COLORS.accent}
+                        onMouseLeave={e => e.currentTarget.style.borderColor = COLORS.border}>
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
                           <div>
                             <div style={{ fontWeight: 600, fontSize: 14 }}>{s.m}</div>
@@ -1822,6 +1852,7 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
                           <div style={{ fontSize: 12 }}><span style={{ color: COLORS.success, fontWeight: 600 }}>{s.completed}</span> <span style={{ color: COLORS.muted }}>completadas</span></div>
                           {s.blocked > 0 && <div style={{ fontSize: 12 }}><span style={{ color: COLORS.danger, fontWeight: 600 }}>{s.blocked}</span> <span style={{ color: COLORS.muted }}>bloqueadas</span></div>}
                           {s.overdue > 0 && <div style={{ fontSize: 12 }}><span style={{ color: COLORS.danger, fontWeight: 600 }}>⚠️ {s.overdue}</span> <span style={{ color: COLORS.muted }}>vencidas</span></div>}
+                          {s.stale > 0 && <div style={{ fontSize: 12 }}><span style={{ color: "#a78bfa", fontWeight: 600 }}>🕐 {s.stale}</span> <span style={{ color: COLORS.muted }}>sin actividad</span></div>}
                           {s.avgDays !== null && <div style={{ fontSize: 12 }} title={`Calculado sobre ${s.avgDaysSample} de ${s.completed} tareas completadas (las únicas con fecha de cierre registrada)`}><span style={{ color: COLORS.accent, fontWeight: 600 }}>{s.avgDays}d</span> <span style={{ color: COLORS.muted }}>media cierre ({s.avgDaysSample}/{s.completed})</span></div>}
                         </div>
 

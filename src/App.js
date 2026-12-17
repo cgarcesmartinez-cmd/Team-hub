@@ -161,6 +161,7 @@ function TaskForm({ members, initial, onSave, onCancel, onDelete }) {
       </div>
       <Input label="Tarea" value={form.title} onChange={e => set("title", e.target.value)} placeholder="Descripción de la tarea..." />
       <Select label="Persona" value={form.person} onChange={e => set("person", e.target.value)}>
+        {!form.person && <option value="">— Sin asignar, elige a alguien —</option>}
         {members.map(m => <option key={m} value={m}>{m}</option>)}
       </Select>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
@@ -817,6 +818,19 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
     return found || person;
   }
 
+  // Una propuesta puede traer varias personas juntas ("Albert Mellado, Jaume Guasch",
+  // "Javier Rey y Román Torres", "Javier Rey / Román Torres"). Las separamos y
+  // emparejamos cada una con el nombre real del equipo. Si ninguna coincide, devuelve
+  // un array vacío (nunca se asigna en falso a alguien al azar).
+  function splitPeople(person) {
+    if (!person) return [];
+    return person
+      .split(/,| y | \/ |\/|;/)
+      .map(s => s.trim())
+      .filter(Boolean)
+      .map(matchMember);
+  }
+
   // Detección de duplicados compartida entre "Nueva tarea" manual y aceptar propuestas de correo.
   const DUP_STOP_WORDS = new Set(["debe","hacer","para","tarea","que","con","los","las","del","una","por","sus","nos","hay","son","más"]);
   function findDuplicateTask(title, person) {
@@ -853,12 +867,21 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
         setProposalStatus(p.id, "descartada");
         return;
       }
-      saveTasks([...tasks, {
-        id: Date.now(), person: matchMember(p.person) || (members[0] || ""),
+      // Si la propuesta trae varias personas, se crea una tarea por cada una (en vez de
+      // un único registro con un texto que no coincide con nadie del equipo). Si no se
+      // puede emparejar con nadie, queda "Sin asignar" y se abre el formulario de edición
+      // para que la asignes tú — nunca se asigna en silencio a Carlos ni a nadie por defecto.
+      const people = splitPeople(p.person);
+      const newTasks = (people.length ? people : [""]).map((person, i) => ({
+        id: Date.now() + i, person,
         title: (p.kind === "incidencia" ? "[INCIDENCIA] " : "") + p.title,
         priority: p.priority || "media", status: "pendiente", deadline: p.deadline || "",
         notes: extra, createdAt: todayKey, history: []
-      }]).then(ok => { if (!ok) alert("La tarea no se ha podido guardar (fallo de conexión con la base de datos). Vuelve a intentarlo en unos segundos."); });
+      }));
+      saveTasks([...tasks, ...newTasks]).then(ok => {
+        if (!ok) { alert("La tarea no se ha podido guardar (fallo de conexión con la base de datos). Vuelve a intentarlo en unos segundos."); return; }
+        if (!people.length) { setEditTarget(newTasks[0]); setModal("editTask"); }
+      });
     }
     setProposalStatus(p.id, "aceptada");
   }

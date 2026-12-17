@@ -11,7 +11,7 @@ const COLORS = {
   accent: "#e8c547",
   accentDim: "#c9a832",
   text: "#f0ede6",
-  muted: "#777",
+  muted: "#8a8f99",
   danger: "#e05252",
   success: "#52c085",
   info: "#5299e0",
@@ -1167,7 +1167,7 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
                       onMouseEnter={e => e.currentTarget.style.background = COLORS.border + "44"}
                       onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
                       <span style={{ color: COLORS.muted, flexShrink: 0, fontSize: 10 }}>{t.person.split(" ")[0]} →</span>
-                      <span style={{ flex: 1, lineHeight: 1.3 }}>{t.title}</span>
+                      <span style={{ flex: 1, lineHeight: 1.3, color: "#fff", fontWeight: 500 }}>{t.title}</span>
                       <DeadlineBadge date={t.deadline} extended={t.extended} showDate={true} />
                       <span onClick={e => { e.stopPropagation(); setQuickNoteTaskId(quickNoteTaskId === t.id ? null : t.id); setQuickNoteText(""); }}
                         style={{ color: COLORS.muted, fontSize: 10, flexShrink: 0, cursor: "pointer", padding: "2px 4px" }}>📝</span>
@@ -1219,7 +1219,7 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
                       onMouseEnter={e => e.currentTarget.style.background = COLORS.border + "44"}
                       onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
                       <span style={{ color: COLORS.muted, flexShrink: 0, fontSize: 10 }}>{t.person.split(" ")[0]} →</span>
-                      <span style={{ flex: 1, lineHeight: 1.3 }}>{t.title}</span>
+                      <span style={{ flex: 1, lineHeight: 1.3, color: "#fff", fontWeight: 500 }}>{t.title}</span>
                       <span style={{ fontSize: 9, color: "#a78bfa", flexShrink: 0 }}>sin actividad</span>
                     </div>
                   ))}
@@ -1289,7 +1289,7 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
                       }}>
                         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
                           <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 6, textDecoration: task.status === "completado" ? "line-through" : "none" }}>
+                            <div style={{ fontSize: 15, fontWeight: 600, color: "#fff", marginBottom: 6, textDecoration: task.status === "completado" ? "line-through" : "none" }}>
                               {task.title}
                             </div>
                             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
@@ -1492,8 +1492,14 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
                     style={{ background: "transparent", border: "none", cursor: "pointer", color: COLORS.muted, fontSize: 12, fontFamily: "inherit" }}>✕ Limpiar</button>
                 )}
               </div>
+              <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap", fontSize: 10, color: COLORS.muted }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: COLORS.danger, display: "inline-block" }} />Vencida</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: COLORS.accent, display: "inline-block" }} />Próxima (≤7d)</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: "#f97316", display: "inline-block" }} />Alargada</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: COLORS.success, display: "inline-block" }} />A tiempo / completada</span>
+              </div>
               <div style={{ marginLeft: "auto" }}>
-                <Btn variant="ghost" style={{ fontSize: 11 }} onClick={exportGantt}>📊 Exportar</Btn>
+                <Btn variant="ghost" style={{ fontSize: 11 }} onClick={exportGantt}>⬇️ Exportar</Btn>
               </div>
             </div>
 
@@ -1673,7 +1679,7 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
               <div style={{ fontSize: 11, color: COLORS.muted, letterSpacing: 2, textTransform: "uppercase" }}>Rendimiento del equipo</div>
-              <Btn variant="ghost" style={{ fontSize: 11 }} onClick={exportKPIReport}>📊 Exportar reporte</Btn>
+              <Btn variant="ghost" style={{ fontSize: 11 }} onClick={exportKPIReport}>⬇️ Exportar reporte</Btn>
             </div>
             {(() => {
               const today = new Date();
@@ -1818,12 +1824,12 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
                     {p.project && <span style={{ color: COLORS.muted }}>· {p.project}</span>}
                     {p.person && <span style={{ color: COLORS.muted }}>· {p.person}</span>}
                     {p.deadline && <span style={{ color: COLORS.muted }}>· {formatDate(p.deadline)}</span>}
-                    {p.waiting_for && <span style={{ color: COLORS.muted }}>· espera: {p.waiting_for}</span>}
                   </div>
-                  <div style={{ fontSize: 14, color: COLORS.text, fontWeight: 600, marginBottom: 4 }}>{p.title}</div>
+                  <div style={{ fontSize: 15, color: "#fff", fontWeight: 600, marginBottom: 4 }}>{p.title}</div>
                   {target && <div style={{ fontSize: 11, color: COLORS.info, marginBottom: 4 }}>→ se anotará en: {target.title}</div>}
                   {p.reason && <div style={{ fontSize: 12, color: COLORS.muted, marginBottom: 4 }}>{p.reason}</div>}
-                  <div style={{ fontSize: 11, color: COLORS.muted, marginBottom: 10 }}>✉ {p.subject} · {(p.sender || "").split("@")[0]}</div>
+                  {p.waiting_for && <div style={{ fontSize: 11, color: "#f5a623", marginBottom: 4 }}>⏳ Espera: {p.waiting_for}</div>}
+                  <div style={{ fontSize: 11, color: COLORS.muted, marginBottom: 10, opacity: 0.75 }}>✉ {p.subject} · {(p.sender || "").split("@")[0]}</div>
                   <div style={{ display: "flex", gap: 8 }}>
                     <Btn style={{ fontSize: 11, padding: "6px 12px" }} onClick={() => acceptProposal(p)}>Aceptar</Btn>
                     <Btn variant="ghost" style={{ fontSize: 11, padding: "6px 12px" }} onClick={() => setProposalStatus(p.id, "descartada")}>Descartar</Btn>

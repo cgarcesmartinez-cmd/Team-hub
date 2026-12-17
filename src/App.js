@@ -1499,10 +1499,15 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
               today.setHours(0,0,0,0);
               const todayStr = today.toISOString().slice(0, 10);
 
+              // Una tarea completada hace meses no debería seguir ensuciando el Gantt para
+              // siempre: solo se muestran las completadas en los últimos 14 días (por fecha
+              // de cierre real, o por deadline si es una tarea antigua sin esa fecha).
+              const fourteenDaysAgo = new Date(today); fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
+              const fourteenDaysAgoStr = fourteenDaysAgo.toISOString().slice(0, 10);
               let withDeadline = tasks
                 .filter(t => {
                   if (!t.deadline) return false;
-                  if (t.status === "completado") return t.deadline < todayStr;
+                  if (t.status === "completado") return (t.completedAt || t.deadline) >= fourteenDaysAgoStr;
                   return true;
                 })
                 .sort((a, b) => a.deadline.localeCompare(b.deadline));
@@ -1736,7 +1741,7 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
                       index="name"
                       categories={["Activas", "Bloqueadas", "Vencidas"]}
                       colors={["blue", "amber", "red"]}
-                      yAxisWidth={70}
+                      yAxisWidth={95}
                       showAnimation={true}
                     />
                   </Card>

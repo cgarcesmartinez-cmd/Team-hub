@@ -232,6 +232,9 @@ export default function TeamHub() {
   const [pendingDuplicates, setPendingDuplicates] = useState([]);
   const [ganttViewMode, setGanttViewMode] = useState("timeline");
   const [quickNoteTaskId, setQuickNoteTaskId] = useState(null);
+  // Tareas con historiales largos (muchas actualizaciones) se expanden a demanda:
+  // por defecto solo se ven las últimas 3 entradas, para no alargar la tarjeta.
+  const [expandedHistory, setExpandedHistory] = useState({});
   const [quickNoteText, setQuickNoteText] = useState("");
   const [noteTask, setNoteTask] = useState("");
   const [noteText, setNoteText] = useState("");
@@ -1311,23 +1314,44 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
                             </div>
                             {task.notes && <div style={{ marginTop: 7, fontSize: 12, color: COLORS.muted, lineHeight: 1.5 }}>{task.notes}</div>}
                             {task.createdAt && <div style={{ marginTop: 5, fontSize: 10, color: COLORS.border, letterSpacing: 0.5 }}>Creada el {new Date(task.createdAt + "T00:00:00").toLocaleDateString("es-ES", { day: "2-digit", month: "short", year: "numeric" })}</div>}
-                            {task.history && task.history.length > 0 && (
-                              <div style={{ marginTop: 8, borderTop: `1px solid ${COLORS.border}`, paddingTop: 8 }}>
-                                <div style={{ fontSize: 10, color: COLORS.info, letterSpacing: 1, textTransform: "uppercase", marginBottom: 5 }}>Historial</div>
-                                {task.history.map((h, i) => (
-                                  <div key={i} style={{ fontSize: 11, color: COLORS.muted, marginBottom: 4, display: "flex", gap: 8, alignItems: "flex-start" }}>
-                                    <span style={{ color: COLORS.accent, flexShrink: 0 }}>{h.date}</span>
-                                    <span style={{ flex: 1 }}>{h.comment}</span>
-                                    <button onClick={() => {
-                                      const updated = tasks.map(t => t.id === task.id
-                                        ? { ...t, history: t.history.filter((_, hi) => hi !== i) }
-                                        : t);
-                                      saveTasks(updated);
-                                    }} style={{ background: "transparent", border: "none", cursor: "pointer", color: COLORS.danger + "88", fontSize: 11, padding: "0 4px", flexShrink: 0 }}>✕</button>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
+                            {task.history && task.history.length > 0 && (() => {
+                              const isExpanded = !!expandedHistory[task.id];
+                              const HIDDEN_LIMIT = 3;
+                              const hiddenCount = task.history.length - HIDDEN_LIMIT;
+                              const visible = isExpanded || hiddenCount <= 0 ? task.history : task.history.slice(-HIDDEN_LIMIT);
+                              return (
+                                <div style={{ marginTop: 8, borderTop: `1px solid ${COLORS.border}`, paddingTop: 8 }}>
+                                  <div style={{ fontSize: 10, color: COLORS.info, letterSpacing: 1, textTransform: "uppercase", marginBottom: 5 }}>Historial</div>
+                                  {hiddenCount > 0 && !isExpanded && (
+                                    <button onClick={() => setExpandedHistory(prev => ({ ...prev, [task.id]: true }))}
+                                      style={{ background: "transparent", border: "none", cursor: "pointer", color: COLORS.info, fontSize: 11, padding: 0, marginBottom: 5 }}>
+                                      ▲ Ver {hiddenCount} actualizacion{hiddenCount > 1 ? "es" : ""} anterior{hiddenCount > 1 ? "es" : ""}
+                                    </button>
+                                  )}
+                                  {visible.map((h) => {
+                                    const i = task.history.indexOf(h);
+                                    return (
+                                      <div key={i} style={{ fontSize: 11, color: COLORS.muted, marginBottom: 4, display: "flex", gap: 8, alignItems: "flex-start" }}>
+                                        <span style={{ color: COLORS.accent, flexShrink: 0 }}>{h.date}</span>
+                                        <span style={{ flex: 1 }}>{h.comment}</span>
+                                        <button onClick={() => {
+                                          const updated = tasks.map(t => t.id === task.id
+                                            ? { ...t, history: t.history.filter((_, hi) => hi !== i) }
+                                            : t);
+                                          saveTasks(updated);
+                                        }} style={{ background: "transparent", border: "none", cursor: "pointer", color: COLORS.danger + "88", fontSize: 11, padding: "0 4px", flexShrink: 0 }}>✕</button>
+                                      </div>
+                                    );
+                                  })}
+                                  {isExpanded && hiddenCount > 0 && (
+                                    <button onClick={() => setExpandedHistory(prev => ({ ...prev, [task.id]: false }))}
+                                      style={{ background: "transparent", border: "none", cursor: "pointer", color: COLORS.muted, fontSize: 11, padding: 0 }}>
+                                      ▼ Ocultar anteriores
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </div>
                           <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                             <button onClick={() => { setEditTarget(task); setModal("editTask"); }} style={{ background: "transparent", border: "none", cursor: "pointer", color: COLORS.muted, fontSize: 13, padding: "2px 6px" }}>✏️</button>

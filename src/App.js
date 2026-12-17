@@ -947,9 +947,12 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
     return true;
   });
 
-  // Tasks with no activity in 7+ days (no history change, no status change)
+  // Tasks with no activity in 7+ days (no history change, no status change).
+  // Las bloqueadas (esperando a otra persona) no cuentan como "abandonadas": ya
+  // tienen una razón conocida de por qué no avanzan, así que no deben inflar
+  // esta alarma — se tratan aparte.
   const staleTasks = tasks.filter(t => {
-    if (t.status === "completado") return false;
+    if (t.status === "completado" || t.status === "bloqueado") return false;
     const lastActivity = t.history && t.history.length > 0
       ? t.history[t.history.length - 1].date
       : t.createdAt || "2026-01-01";
@@ -1131,7 +1134,7 @@ ${Object.entries(byPerson).map(([person, pTasks]) => {
                   <Text className="text-gray-500 text-xs">Propuestas</Text>
                   <Metric className="text-blue-400 text-2xl font-mono">{totalPropuestas}</Metric>
                 </Card>
-                <Card className="bg-surface-raised border border-surface-border" decoration="top" decorationColor="gray">
+                <Card className="bg-surface-raised border border-surface-border" style={{ cursor: "pointer" }} onClick={() => setActiveTab("tareas")} decoration="top" decorationColor="gray">
                   <Text className="text-gray-500 text-xs">Sin actividad 7d+</Text>
                   <Metric className="text-gray-300 text-2xl font-mono">{staleTasks.length}</Metric>
                 </Card>
